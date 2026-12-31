@@ -1,0 +1,8 @@
+{
+  // Cloudflare settings. The IGDB key is NOT here: it goes in Cloudflare as secrets.
+  "name": "pollitos-awards",
+  "main": "worker.js",
+  "compatibility_date": "2026-01-01",
+  "workers_dev": true,
+  "assets": { "directory": "./site" }
+}
