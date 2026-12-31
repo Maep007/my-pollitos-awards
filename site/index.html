@@ -14,7 +14,7 @@ dialog{border:0;border-radius:12px;padding:24px;width:min(360px,calc(100vw - 32p
 #ask #by{margin:0 0 12px;background:#4a4a4a;border-color:#8a8a8a}#by::placeholder{color:#ccc}#go{width:100%;color:#333}#cancel{position:absolute;top:16px;right:16px;width:36px;height:36px;padding:0;background:none}#cancel:hover{background:#555}
 aside{background:#fff;padding:20px;display:flex;flex-direction:column;gap:12px;min-height:0;overflow:auto;border-left:1px solid #f1cdc8}select{font:inherit;color:inherit;flex:1;min-width:0;margin-top:4px;padding:8px 10px;border:1px solid #b98a86;border-radius:8px;background:#fff}#hint{margin:6px 0 0;font-size:13px;color:#6b4a47}
 .join{display:flex;gap:8px;align-items:end}.join input{flex:1;min-width:0}aside button:not(.main){background:#ffe9e5}aside button:not(.main):hover{background:#ffd5ce}
-.combo{position:relative;flex:1;min-width:0}#list{position:absolute;z-index:5;top:100%;left:0;right:0;margin-top:4px;background:#fff;border:1px solid #b98a86;border-radius:8px;overflow:hidden;box-shadow:0 6px 18px #0003}#list div{padding:8px 10px;cursor:pointer}#list div:hover,#list .on{background:#ffd5ce}
+.tip{float:right;font-size:13px;color:#6b4a47}.combo{position:relative;flex:1;min-width:0}#list{position:absolute;z-index:5;top:100%;left:0;right:0;margin-top:4px;background:#fff;border:1px solid #b98a86;border-radius:8px;overflow:hidden;box-shadow:0 6px 18px #0003}#list div{padding:8px 10px;cursor:pointer}#list div:hover,#list .on{background:#ffd5ce}
 #msg{margin:0;min-height:1.3em}#msg.bad{color:#a3131f}
 #results{flex:1;min-height:120px;overflow:auto;display:grid;grid-template-columns:repeat(3,1fr);gap:10px;align-content:start}
 #results button{padding:4px;font-size:12px;line-height:1.25;overflow-wrap:anywhere}#results small{display:block;color:#6b4a47}#results img{display:block;width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:5px;margin-bottom:4px;background:#eee}
@@ -34,7 +34,7 @@ aside{background:#fff;padding:20px;display:flex;flex-direction:column;gap:12px;m
   <aside>
     <div><label for="cat">Category</label><div class="join"><select id="cat" aria-describedby="hint"></select><input id="label" maxlength="40" aria-label="Category name" hidden><button id="rename" type="button">Rename</button></div>
     <p id="hint">Choose here, or click a category on the chart.</p></div>
-    <form id="find"><label for="q">Find a cover</label><div class="join"><div class="combo"><input id="q" placeholder="Game name, or paste any link" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="list" aria-autocomplete="list"><div id="list" role="listbox" aria-label="Games" hidden></div></div><button class="main">Search</button></div></form>
+    <form id="find"><label for="q">Find a cover <span class="tip">Press Enter to search</span></label><div class="join"><div class="combo"><input id="q" placeholder="Game name, or paste any link" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="list" aria-autocomplete="list"><div id="list" role="listbox" aria-label="Games" hidden></div></div><button class="main">Search</button></div></form>
     <p id="msg" role="status"></p><div id="results"></div>
     <details id="manual"><summary>Not there? Add it yourself</summary>
       <label>Game name <input id="name" maxlength="200" autocomplete="off"></label>
