@@ -1,5 +1,6 @@
 // Pollitos Awards on Cloudflare: the page is in the site folder; this file answers /api and keeps the IGDB key private.
-// Add two SECRETS in Cloudflare: TWITCH_ID and TWITCH_SECRET. Never write them in this file.
+// Add three SECRETS in Cloudflare: TWITCH_ID, TWITCH_SECRET and OWNER_CODE (the code for "Open orders"). Never write them in this file.
+import { DurableObject } from 'cloudflare:workers';
 const HIDE = new Set([1, 2, 5, 6, 7, 12, 13, 14]); // DLC, expansions, mods, episodes, seasons, forks, packs, updates
 let token = null, asking = null, last = 0;
 const found = new Map(); // recent searches, so repeats do not use IGDB again
@@ -34,11 +35,41 @@ async function search(env, q) {
   found.set(key, list); if (found.size > 300) found.delete(found.keys().next().value);
   return list;
 }
+// Remembers the background color for everyone, and who typed a wrong code: 5 mistakes = wait 15 minutes.
+const BLUE = '#7db6ef', TRIES = 5, WAIT = 15 * 60 * 1000;
+const digest = async s => new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)));
+export class Settings extends DurableObject {
+  async color() { return await this.ctx.storage.get('color') || BLUE; }
+  async order(who, code, color) {
+    const db = this.ctx.storage, key = 'wrong:' + who, [a, b] = await Promise.all([digest(code), digest(this.env.OWNER_CODE)]);
+    return this.ctx.blockConcurrencyWhile(async () => {
+      let wrong = await db.get(key); if (wrong && wrong.until < Date.now()) wrong = null;
+      if (wrong?.n >= TRIES) return { status: 429, error: 'Too many tries. Wait 15 minutes.' };
+      if (a.reduce((d, v, i) => d | v ^ b[i], 0)) {
+        for (const [k, v] of await db.list({ prefix: 'wrong:' })) if (v.until < Date.now()) await db.delete(k);
+        await db.put(key, { n: (wrong?.n || 0) + 1, until: Date.now() + WAIT }); return { status: 401, error: 'Wrong code.' };
+      }
+      if (wrong) await db.delete(key);
+      if (color) await db.put('color', color);
+      return { status: 200, color: await this.color() };
+    });
+  }
+}
+async function colorApi(req, env, json) {
+  const settings = env.SETTINGS.get(env.SETTINGS.idFromName('main'));
+  if (req.method === 'GET') return json({ color: await settings.color() });
+  if (!env.OWNER_CODE) return json({ error: 'Not ready: add the secret OWNER_CODE in Cloudflare.' }, 503);
+  const j = await req.json().catch(() => null);
+  if (typeof j?.code !== 'string' || j.code.length > 100 || j.color !== undefined && !/^#[0-9a-f]{6}$/.test(j.color)) return json({ error: 'That order is not valid.' }, 400);
+  const { status, ...answer } = await settings.order(req.headers.get('CF-Connecting-IP') || 'local', j.code, j.color);
+  return json(answer, status);
+}
 export default {
   async fetch(req, env) {
     const u = new URL(req.url), origin = req.headers.get('Origin'), head = { 'X-Content-Type-Options': 'nosniff' };
     const json = (o, status = 200, age = 0) => new Response(JSON.stringify(o), { status, headers: { ...head, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': age ? 'public, max-age=' + age : 'no-store' } });
     if (origin && origin !== u.origin || req.headers.get('Sec-Fetch-Site') === 'cross-site') return json({ error: 'This website is not allowed.' }, 403);
+    if (u.pathname === '/api/color' && ['GET', 'POST'].includes(req.method)) return colorApi(req, env, json).catch(() => json({ error: 'The color could not be read or saved. Try again.' }, 502));
     if (req.method !== 'GET') return json({ error: 'Only GET works here.' }, 405);
     if (!env.TWITCH_ID || !env.TWITCH_SECRET) return json({ error: 'Not ready: add the secrets TWITCH_ID and TWITCH_SECRET.' }, 503);
     try {
